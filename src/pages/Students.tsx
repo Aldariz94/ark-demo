@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpCircle, BookUser, GraduationCap, Home, Repeat, Search, Undo2, UserPlus, UserRound } from 'lucide-react';
+import { ArrowUpCircle, BookUser, GraduationCap, Home, Repeat, Search, Undo2, Upload, UserPlus, UserRound } from 'lucide-react';
 import { AddFamiliarModal, NewStudentModal } from '../components/FamilyForms';
 import { relacion } from '../lib/adults';
 import { navigate, useStore } from '../lib/store';
@@ -49,9 +49,14 @@ export function Students({ id }: { id?: string }) {
         subtitle="Historial longitudinal: acompaña al estudiante aunque cambie de curso o repita"
         actions={
           can('students.manage') && (
-            <Button onClick={() => setNewStudent(true)}>
-              <UserPlus className="h-4 w-4" /> Nuevo estudiante
-            </Button>
+            <>
+              <Button variant="secondary" onClick={() => navigate('/carga')}>
+                <Upload className="h-4 w-4" /> Carga masiva
+              </Button>
+              <Button onClick={() => setNewStudent(true)}>
+                <UserPlus className="h-4 w-4" /> Nuevo estudiante
+              </Button>
+            </>
           )
         }
       />

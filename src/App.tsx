@@ -9,6 +9,7 @@ import { Students } from './pages/Students';
 import { Users } from './pages/Users';
 import { NoAccess } from './components/ui';
 import { Login } from './pages/Login';
+import { Import } from './pages/Import';
 
 export default function App() {
   const [section, param] = useRoute();
@@ -38,6 +39,9 @@ export default function App() {
       break;
     case 'usuarios':
       page = <Users />;
+      break;
+    case 'carga':
+      page = <Import />;
       break;
     default:
       page = section ? <NoAccess text="La página solicitada no existe." /> : null;

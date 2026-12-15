@@ -73,7 +73,7 @@ export function NewStudentModal({ open, onClose, onCreated }: { open: boolean; o
   useEffect(() => {
     if (open) {
       setF({ nombres: '', apellido1: '', apellido2: '', rut: '', fechaNacimiento: '', courseIndex: '' });
-      setAdultos([{ ...emptyFamiliar(), apoderado: 'Titular' }]);
+      setAdultos([]);
     }
   }, [open]);
 
@@ -138,12 +138,12 @@ export function NewStudentModal({ open, onClose, onCreated }: { open: boolean; o
       </div>
 
       <div className="mt-6 flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Adultos vinculados ({adultos.length})</p>
-        <Button variant="secondary" size="sm" onClick={() => setAdultos((l) => [...l, emptyFamiliar()])}>
-          <Plus className="h-4 w-4" /> Agregar otro adulto
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Apoderados y adultos vinculados <span className="font-normal normal-case text-slate-400">(opcional)</span></p>
+        <Button variant="secondary" size="sm" onClick={() => setAdultos((l) => [...l, l.length === 0 ? { ...emptyFamiliar(), apoderado: 'Titular' } : emptyFamiliar()])}>
+          <Plus className="h-4 w-4" /> {adultos.length ? 'Agregar otro adulto' : 'Agregar adulto'}
         </Button>
       </div>
-      <p className="mt-1 text-xs text-slate-500">Padres, apoderados, abuelos u otros adultos responsables. Puede agregar todos los que necesite, ahora o más adelante.</p>
+      <p className="mt-1 text-xs text-slate-500">Padres, apoderados, abuelos u otros adultos responsables. No es obligatorio: puede guardar al alumno sin adultos y agregarlos más adelante desde su Hoja de Vida o con la carga masiva.</p>
       <div className="mt-3 space-y-3">
         {adultos.map((a, i) => (
           <div key={i} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
@@ -156,7 +156,7 @@ export function NewStudentModal({ open, onClose, onCreated }: { open: boolean; o
             <FamiliarFields value={a} onChange={(v) => setAdultos((l) => l.map((x, j) => (j === i ? v : x)))} />
           </div>
         ))}
-        {adultos.length === 0 && <p className="rounded-lg border border-dashed border-slate-300 p-3 text-center text-xs text-slate-500">Sin adultos vinculados.</p>}
+        {adultos.length === 0 && <p className="rounded-lg border border-dashed border-slate-300 p-3 text-center text-xs text-slate-500">Sin adultos vinculados por ahora.</p>}
       </div>
     </Modal>
   );

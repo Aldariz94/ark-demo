@@ -191,7 +191,7 @@ Solo con *Registrar entrevistas*. Cada entrevista se muestra en su propia tarjet
 
 ### 4.6 Estudiante
 
-Solo con *Registrar estudiantes y familias* (botón **Nuevo estudiante** en Hoja de Vida).
+Solo con *Registrar estudiantes y familias*: botón **Nuevo estudiante** en Hoja de Vida o **Carga masiva** (7.7).
 
 | Campo | Obligatorio | Descripción |
 |---|:-:|---|
@@ -201,7 +201,7 @@ Solo con *Registrar estudiantes y familias* (botón **Nuevo estudiante** en Hoja
 | RUT | ✓ | Se valida el dígito verificador y que no exista otro alumno con el mismo RUT. |
 | Curso | ✓ | Uno de los 14 cursos. |
 | Fecha de nacimiento | – | Si se indica, se muestra la edad. |
-| Adultos vinculados | – | Todos los que se necesiten (ver 4.7). |
+| Adultos vinculados | – | **Opcionales.** Todos los que se necesiten (ver 4.7); se pueden agregar después. |
 | Trayectoria escolar | auto | Año, curso y situación de cada año: Matriculado/a, Promovido/a, Repitente o Egresado/a. |
 
 ### 4.7 Adulto (familiar o personal)
@@ -342,6 +342,37 @@ Afectado/a · Involucrado/a · Testigo.
 - **Nuevo usuario**.
 - **Resumen de permisos de todos los usuarios**: plegado y solo de lectura, para comparar accesos.
 
+### 7.7 Carga masiva (`students.manage` para alumnos, `users.manage` para personal)
+Para cargar de una vez la ficha de matrícula y la planta de personal. Dos pestañas: **Alumnos y apoderados**
+y **Personal del colegio**. Nada se guarda hasta presionar **Importar**.
+
+1. **Prepare la planilla**: descargar la plantilla (CSV que abre Excel) o **Probar con datos de ejemplo**.
+2. **Suba el archivo**: Excel (.xlsx, primera hoja) o CSV, arrastrándolo o eligiéndolo; también se pueden
+   pegar celdas copiadas desde Excel. La fila de encabezados se detecta sola aunque haya títulos arriba.
+3. **Revise las columnas**: cada dato se asocia automáticamente a una columna por su nombre ("RUN Alumno",
+   "Apellido Paterno", "Nombre Apoderado"…). Si alguna quedó mal o falta, se elige a mano.
+4. **Revise y confirme**: vista previa fila por fila con estado **Nuevo**, **Actualizar**, **Omitir** o
+   **Error**, y observaciones. Filtros Todas / Errores / Avisos. Las filas con error no se importan; las
+   válidas sí, y al volver a subir la planilla corregida no se duplica nada.
+
+**Alumnos** (una fila por alumno). Obligatorios: RUT (se valida), nombres, primer apellido y curso.
+Opcionales: segundo apellido, fecha de nacimiento y **hasta 3 adultos** (nombre, parentesco, si es
+apoderado/a titular o suplente, RUT y teléfono). **Los apoderados son opcionales**: si las columnas vienen
+vacías el alumno se carga igual.
+- El curso se reconoce escrito de muchas formas: "3° Básico A", "3 basico", "7mo básico", "III Medio",
+  "2do Medio", "Kinder", "NT1"… Un curso con otra letra que no sea A da error.
+- Parentesco: "Mamá" → Madre, "Abuela" → Abuelo/a, etc. Si no se reconoce queda "Otro adulto" con aviso.
+- Si la columna se llama "Nombre Apoderado" y no hay columna que diga si es apoderado/a, se asume titular.
+- Si el RUT ya existe (casilla activada por defecto): se actualizan nombre, curso del año en curso y adultos
+  (los que ya estaban, por RUT o nombre, se actualizan; los nuevos se agregan). Si se desactiva, se omiten.
+- Nombres en MAYÚSCULAS o minúsculas se pasan a formato Nombre Propio.
+
+**Personal** (una fila por persona). Obligatorios: nombres y primer apellido. Opcionales: segundo
+apellido, correo, cargo y perfil (Directora, Encargada de Convivencia, Inspector General o Inspector /
+Informante; vacío o no reconocido → Inspector / Informante). Cada usuario recibe los permisos base de su
+perfil. Si ya existe (mismo correo o mismo nombre) se omite. Sin correo se crea igual, con el aviso de que
+no podrá iniciar sesión hasta tener uno.
+
 ---
 
 ## 8. Datos de ejemplo de la demo
@@ -373,4 +404,5 @@ Afectado/a · Involucrado/a · Testigo.
 | "Ver como" y "Restablecer datos demo". | No existen. |
 | Promoción de alumnos uno a uno, simulada. | Proceso de cierre de año para todo el colegio. |
 | Plazo en días corridos, sin feriados. | Configurable (corridos/hábiles, feriados). |
+| Carga masiva hasta 3 adultos por alumno y solo curso letra A; los datos quedan solo en este navegador. | Más adultos por fila, cursos con varias letras y registro de cada carga (quién, cuándo, qué cambió). |
 | Sin adjuntos ni notificaciones. | Por definir: adjuntar documentos, avisos por correo, reportes exportables. |

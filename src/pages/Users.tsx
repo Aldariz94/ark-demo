@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, KeyRound, Lock, Minus, Pencil, Plus, Power, ShieldCheck, Trash2 } from 'lucide-react';
-import { useStore } from '../lib/store';
+import { Check, ChevronDown, KeyRound, Lock, Minus, Pencil, Plus, Power, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { navigate, useStore } from '../lib/store';
 import { PERFILES, PERMISSIONS, templateFor } from '../lib/permissions';
 import type { Perfil, User } from '../types';
 import { Avatar, Badge, Button, Card, CardHeader, Field, Input, Modal, NoAccess, PageHeader, Select } from '../components/ui';
@@ -63,9 +63,14 @@ export function Users() {
         subtitle="Alta, edición y control granular de accesos"
         actions={
           canManage && (
-            <Button onClick={() => openEdit({ ...EMPTY }, false)}>
-              <Plus className="h-4 w-4" /> Nuevo usuario
-            </Button>
+            <>
+              <Button variant="secondary" onClick={() => navigate('/carga')}>
+                <Upload className="h-4 w-4" /> Carga masiva
+              </Button>
+              <Button onClick={() => openEdit({ ...EMPTY }, false)}>
+                <Plus className="h-4 w-4" /> Nuevo usuario
+              </Button>
+            </>
           )
         }
       />

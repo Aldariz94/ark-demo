@@ -13,6 +13,7 @@ import {
   Info,
   AlertCircle,
   LogOut,
+  Upload,
 } from 'lucide-react';
 import { navigate, useStore } from '../lib/store';
 import type { Permission } from '../types';
@@ -35,6 +36,7 @@ const NAV: NavItem[] = [
   { path: 'nuevo', label: 'Nuevo Caso', icon: <PlusCircle className="h-4 w-4" />, perm: ['casos.create'] },
   { path: 'estudiantes', label: 'Hoja de Vida', icon: <BookUser className="h-4 w-4" />, perm: ['students.view'] },
   { path: 'usuarios', label: 'Usuarios y Permisos', icon: <ShieldCheck className="h-4 w-4" />, perm: ['users.view', 'users.manage', 'permissions.manage'] },
+  { path: 'carga', label: 'Carga masiva', icon: <Upload className="h-4 w-4" />, perm: ['students.manage', 'users.manage'] },
 ];
 
 export function visibleNav(can: (p: Permission) => boolean) {

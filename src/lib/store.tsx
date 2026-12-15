@@ -2,7 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Adult, DB, Dictamen, Rol, Estado, Intervention, Interview, Permission, Prioridad, RespuestaTipo, Student, Ticket, User } from '../types';
 import { createSeed, DB_VERSION } from '../data/seed';
 import { courseLabel, courseName, LAST_COURSE } from './courses';
-import { uid } from './utils';
+import { normalizeRut, normalizeText, uid } from './utils';
+import type { StaffImport, StudentImport } from './importer';
+import { templateFor } from './permissions';
 
 const STORAGE_KEY = 'ark-demo-db';
 const AUTH_KEY = 'ark-demo-auth';
@@ -76,6 +78,9 @@ interface Store {
     adults: Omit<Adult, 'id' | 'linkedStudentId'>[],
   ) => Student;
   addAdult: (adult: Omit<Adult, 'id'>) => Adult;
+  /** Carga masiva: crea alumnos nuevos y actualiza los existentes (curso, datos y adultos vinculados). */
+  importStudents: (items: StudentImport[]) => { creados: number; actualizados: number; adultos: number };
+  importUsers: (items: StaffImport[]) => number;
   promoteStudent: (studentId: string, mode: 'promote' | 'repeat') => string;
   undoPromotion: (studentId: string) => void;
   saveUser: (user: User) => void;
@@ -313,6 +318,70 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return a;
   };
 
+  const importStudents: Store['importStudents'] = (items) => {
+    const year = new Date().getFullYear();
+    const res = { creados: 0, actualizados: 0, adultos: 0 };
+    const students = [...db.students];
+    const adults = [...db.adults];
+    for (const it of items) {
+      const apellidos = `${it.apellido1} ${it.apellido2}`.trim();
+      let sid: string;
+      const idx = it.existingId ? students.findIndex((s) => s.id === it.existingId) : -1;
+      if (idx >= 0) {
+        const s = students[idx];
+        const last = s.history[s.history.length - 1];
+        const history =
+          last.year === year
+            ? [...s.history.slice(0, -1), { ...last, courseIndex: it.courseIndex }]
+            : [...s.history, { year, courseIndex: it.courseIndex, situacion: 'Matriculado/a' as const }];
+        students[idx] = { ...s, nombres: it.nombres, apellidos, fechaNacimiento: it.fechaNacimiento || s.fechaNacimiento, history, egresado: false };
+        sid = s.id;
+        res.actualizados++;
+      } else {
+        sid = uid('s');
+        students.push({
+          id: sid,
+          rut: it.rut,
+          nombres: it.nombres,
+          apellidos,
+          fechaNacimiento: it.fechaNacimiento,
+          history: [{ year, courseIndex: it.courseIndex, situacion: 'Matriculado/a' }],
+          egresado: false,
+        });
+        res.creados++;
+      }
+      for (const a of it.adults) {
+        const same = (x: Adult) =>
+          x.linkedStudentId === sid && ((!!a.rut && !!x.rut && normalizeRut(a.rut) === normalizeRut(x.rut)) || normalizeText(x.nombre) === normalizeText(a.nombre));
+        const ai = adults.findIndex(same);
+        if (ai >= 0) adults[ai] = { ...adults[ai], ...a, rut: a.rut ?? adults[ai].rut, telefono: a.telefono ?? adults[ai].telefono };
+        else {
+          adults.push({ ...a, id: uid('a'), linkedStudentId: sid });
+          res.adultos++;
+        }
+      }
+    }
+    setDb((d) => ({ ...d, students, adults }));
+    return res;
+  };
+
+  const importUsers: Store['importUsers'] = (items) => {
+    const nuevos: User[] = items.map((it) => ({
+      id: uid('u'),
+      nombres: it.nombres,
+      apellido1: it.apellido1,
+      apellido2: it.apellido2,
+      nombre: `${it.nombres} ${it.apellido1} ${it.apellido2}`.replace(/\s+/g, ' ').trim(),
+      cargo: it.cargo,
+      email: it.email,
+      perfil: it.perfil,
+      permissions: templateFor(it.perfil) ?? [],
+      activo: true,
+    }));
+    setDb((d) => ({ ...d, users: [...d.users, ...nuevos] }));
+    return nuevos.length;
+  };
+
   const promoteStudent = (studentId: string, mode: 'promote' | 'repeat'): string => {
     const s = db.students.find((x) => x.id === studentId);
     if (!s || s.egresado) return '';
@@ -420,6 +489,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addInterview,
     addStudent,
     addAdult,
+    importStudents,
+    importUsers,
     promoteStudent,
     undoPromotion,
     saveUser,
