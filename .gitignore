@@ -1,0 +1,5 @@
+*.log
+dist
+dist-local
+node_modules
+tsconfig.tsbuildinfo

@@ -1,0 +1,12 @@
+# A.R.K. demo - Hostinger / Apache
+# La app usa rutas con hash (#/tickets), por lo que no requiere reglas de reescritura.
+Options -Indexes
+DirectoryIndex index.html
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.(js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
