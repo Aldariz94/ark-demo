@@ -52,8 +52,8 @@ Contraseña sugerida: `Ark2026!` (cualquier contraseña funciona: el login es si
 - **Hoja de Vida** longitudinal: historial propio, antecedentes de familia, adultos vinculados por alumno,
   ingreso de estudiantes y simulación de promoción/repitencia.
 - **Usuarios y Permisos**: 15 permisos granulares, perfiles base, edición por usuario y desactivación de acceso.
-- **Carga masiva**: alumnos con sus apoderados (opcionales) y personal desde Excel (.xlsx), CSV o celdas
-  pegadas, con plantilla, reconocimiento de columnas y vista previa con validación antes de importar.
+- **Carga masiva** (sección de muestra): alumnos con apoderados opcionales y personal, con una planilla de
+  ejemplo y vista previa con validación antes de importar.
 - **Accesibilidad**: textos mínimos de 13 px y selector de tamaño de letra hasta 125 %.
 
 ## Estructura
@@ -65,7 +65,7 @@ src/
   lib/permissions.ts    catálogo de permisos y perfiles base
   lib/plazo.ts          plazo de resolución y semáforo
   lib/courses.ts        los 14 cursos (letra A)
-  lib/importer.ts       lectura de Excel/CSV y validación de la carga masiva
+  lib/importer.ts       validación de la carga masiva (planilla de ejemplo)
   lib/config.ts         nombre del establecimiento mostrado en la interfaz
   components/           diseño general, formularios y elementos reutilizables
   pages/                Dashboard, Bandeja, Detalle, Nuevo Caso, Hoja de Vida, Usuarios, Carga masiva
