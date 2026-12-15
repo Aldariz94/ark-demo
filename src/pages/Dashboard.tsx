@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, ArrowRight, CalendarCheck2, CheckCircle2, Clock, FolderOpen, Gavel, Hourglass, Inbox, PlusCircle } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BarChart3, ChevronDown, CalendarCheck2, CheckCircle2, Clock, FolderOpen, Gavel, Hourglass, Inbox, PlusCircle } from 'lucide-react';
 import { plazoInfo } from '../lib/plazo';
 import { openJointReviews, unreviewedDictamenes } from '../lib/dictamen';
 import { navigate, useStore } from '../lib/store';
@@ -115,6 +115,7 @@ export function Dashboard() {
   const [dist, setDist] = useState<'nivel' | 'curso'>('nivel');
   const cy = new Date().getFullYear();
   const [scope, setScope] = useState<'actual' | 'todo'>('actual');
+  const [statsOpen, setStatsOpen] = useState(() => localStorage.getItem('ark-stats-open') === '1');
 
   const tickets = useMemo(() => (scope === 'actual' ? visibleTickets.filter((t) => t.year === cy) : visibleTickets), [visibleTickets, scope, cy]);
 
@@ -211,30 +212,27 @@ export function Dashboard() {
         )}
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-        {/* Casos recientes: foco principal */}
-        <Card>
-          <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
-            <div>
-              <h2 className="text-base font-semibold text-slate-900">Casos recientes</h2>
-              <div className="mt-1">
-                <PlazoLegend />
-              </div>
-            </div>
-            <Button variant="secondary" size="sm" onClick={() => navigate('/tickets')}>
-              Ver bandeja completa <ArrowRight className="h-4 w-4" />
-            </Button>
-          </div>
-          <div className="divide-y divide-slate-100">
-            {tickets.slice(0, 8).map((t) => (
-              <TicketRow key={t.id} t={t} />
-            ))}
-            {tickets.length === 0 && <EmptyState icon={<Inbox className="h-6 w-6" />} title="No hay casos en este período" />}
-          </div>
-        </Card>
-
-        {/* Estadísticas compactas */}
-        <div className="space-y-4">
+      {/* Estadísticas: plegadas por defecto para dar espacio a los casos */}
+      <details
+        className="group mt-5 rounded-xl border border-slate-200 bg-white shadow-card"
+        open={statsOpen}
+        onToggle={(e) => {
+          const open = (e.currentTarget as HTMLDetailsElement).open;
+          setStatsOpen(open);
+          localStorage.setItem('ark-stats-open', open ? '1' : '0');
+        }}
+      >
+        <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-slate-50">
+          <BarChart3 className="h-5 w-5 text-brand-600" />
+          <span className="flex-1">
+            <span className="block text-sm font-semibold text-slate-900">Estadísticas del período</span>
+            <span className="block text-xs text-slate-500">
+              Estado de {tickets.length} casos, distribución por nivel o curso y principales categorías
+            </span>
+          </span>
+          <ChevronDown className="h-4 w-4 text-slate-400 transition group-open:rotate-180" />
+        </summary>
+        <div className="grid grid-cols-1 gap-4 border-t border-slate-100 p-4 lg:grid-cols-3">
           <MiniCard title={`Estado · ${tickets.length} casos`}>
             <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full">
               {ESTADOS.map((e) => {
@@ -276,6 +274,30 @@ export function Dashboard() {
             {byCat.length ? <Bars rows={byCat} max={Math.max(1, ...byCat.map((c) => c.value))} /> : <p className="text-xs text-slate-500">Sin datos.</p>}
           </MiniCard>
         </div>
+      </details>
+
+      <div className="mt-5">
+        {/* Casos recientes: foco principal */}
+        <Card>
+          <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">Casos recientes</h2>
+              <div className="mt-1">
+                <PlazoLegend />
+              </div>
+            </div>
+            <Button variant="secondary" size="sm" onClick={() => navigate('/tickets')}>
+              Ver bandeja completa <ArrowRight className="h-4 w-4" />
+            </Button>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {tickets.slice(0, 8).map((t) => (
+              <TicketRow key={t.id} t={t} />
+            ))}
+            {tickets.length === 0 && <EmptyState icon={<Inbox className="h-6 w-6" />} title="No hay casos en este período" />}
+          </div>
+        </Card>
+
       </div>
     </div>
   );
