@@ -133,6 +133,8 @@ export async function parseXlsx(buf: ArrayBuffer): Promise<Table> {
       if (t === 's') text = shared[Number(val)] ?? '';
       else if (t === 'inlineStr') text = byTag(c, 't').map((x) => x.textContent ?? '').join('');
       else if (t === 'b') text = val === '1' ? 'Sí' : 'No';
+      // Google Sheets guarda números grandes (RUT, teléfonos) en notación científica: "2.38647215E8".
+      else if ((!t || t === 'n') && /e[+-]?\d+$/i.test(val) && Number.isFinite(Number(val))) text = String(Math.round(Number(val)));
       while (row.length < idx) row.push('');
       row[idx] = text.trim();
     });
@@ -159,31 +161,38 @@ export interface FieldDef {
   required?: boolean;
   group: string;
   aliases: string[];
+  /** Encabezados largos, como los de un formulario de matrícula. */
+  patterns?: RegExp[];
 }
 
 const norm = (s: string) => normalizeText(s).replace(/[^a-z0-9]+/g, ' ').trim();
 
 const adultFields = (k: number): FieldDef[] => {
-  const g = `Adulto ${k}`;
+  const g = k === 1 ? 'Adulto 1 (apoderado/a titular)' : k === 2 ? 'Adulto 2 (apoderado/a suplente)' : `Adulto ${k}`;
   const extra = k === 1 ? ['apoderado', 'nombre apoderado', 'apoderado titular', 'nombre apoderado titular'] : k === 2 ? ['apoderado suplente', 'nombre apoderado suplente'] : [];
+  // En la ficha de matrícula: "Nombres del Apoderado Titular", "Parentesco del Apoderado Suplente con…", etc.
+  const who = k === 1 ? 'apoderad[oa] titular' : k === 2 ? 'apoderad[oa] suplente' : null;
+  const pat = (start: string) => (who ? [new RegExp(`^${start}\\b.*\\b${who}`)] : []);
   return [
-    { key: `a${k}_nombre`, label: 'Nombre completo', group: g, aliases: [`adulto ${k} nombre`, `adulto ${k}`, `adulto ${k} nombre completo`, ...extra] },
-    { key: `a${k}_parentesco`, label: 'Parentesco', group: g, aliases: [`adulto ${k} parentesco`, `parentesco ${k}`, ...(k === 1 ? ['parentesco', 'parentesco apoderado'] : [])] },
+    { key: `a${k}_nombre`, label: 'Nombres o nombre completo', group: g, aliases: [`adulto ${k} nombre`, `adulto ${k}`, `adulto ${k} nombre completo`, ...extra], patterns: pat('nombres?') },
+    { key: `a${k}_ap1`, label: 'Primer apellido', group: g, aliases: [`adulto ${k} primer apellido`], patterns: pat('primer apellido') },
+    { key: `a${k}_ap2`, label: 'Segundo apellido', group: g, aliases: [`adulto ${k} segundo apellido`], patterns: pat('segundo apellido') },
+    { key: `a${k}_parentesco`, label: 'Parentesco', group: g, aliases: [`adulto ${k} parentesco`, `parentesco ${k}`, ...(k === 1 ? ['parentesco', 'parentesco apoderado'] : [])], patterns: pat('parentesco') },
     { key: `a${k}_apoderado`, label: '¿Apoderado/a?', group: g, aliases: [`adulto ${k} apoderado`, `adulto ${k} es apoderado`, `adulto ${k} apoderado titular suplente`] },
-    { key: `a${k}_rut`, label: 'RUT', group: g, aliases: [`adulto ${k} rut`, ...(k === 1 ? ['rut apoderado'] : k === 2 ? ['rut apoderado suplente'] : [])] },
-    { key: `a${k}_telefono`, label: 'Teléfono', group: g, aliases: [`adulto ${k} telefono`, `adulto ${k} celular`, ...(k === 1 ? ['telefono apoderado', 'celular apoderado', 'telefono'] : [])] },
+    { key: `a${k}_rut`, label: 'RUT', group: g, aliases: [`adulto ${k} rut`, ...(k === 1 ? ['rut apoderado'] : k === 2 ? ['rut apoderado suplente'] : [])], patterns: pat('(rut|run)') },
+    { key: `a${k}_telefono`, label: 'Teléfono', group: g, aliases: [`adulto ${k} telefono`, `adulto ${k} celular`, ...(k === 1 ? ['telefono apoderado', 'celular apoderado', 'telefono'] : [])], patterns: pat('(telefono|celular)') },
   ];
 };
 
 export const MAX_ADULTS = 3;
 
 export const STUDENT_FIELDS: FieldDef[] = [
-  { key: 'rut', label: 'RUT', required: true, group: 'Alumno', aliases: ['rut', 'run', 'rut alumno', 'run alumno', 'rut estudiante', 'run estudiante'] },
-  { key: 'nombres', label: 'Nombres', required: true, group: 'Alumno', aliases: ['nombres', 'nombre', 'nombres alumno', 'nombre alumno', 'nombres estudiante', 'nombre estudiante'] },
-  { key: 'apellido1', label: 'Primer apellido', required: true, group: 'Alumno', aliases: ['primer apellido', 'apellido paterno', 'ap paterno', 'paterno', 'apellido 1', 'apellidos', 'apellido'] },
-  { key: 'apellido2', label: 'Segundo apellido', group: 'Alumno', aliases: ['segundo apellido', 'apellido materno', 'ap materno', 'materno', 'apellido 2'] },
-  { key: 'curso', label: 'Curso', required: true, group: 'Alumno', aliases: ['curso', 'nivel', 'curso actual', 'grado'] },
-  { key: 'fecha', label: 'Fecha de nacimiento', group: 'Alumno', aliases: ['fecha nacimiento', 'fecha de nacimiento', 'f nacimiento', 'nacimiento', 'fec nac'] },
+  { key: 'rut', label: 'RUT', required: true, group: 'Alumno', aliases: ['rut', 'run', 'rut alumno', 'run alumno', 'rut estudiante', 'run estudiante'], patterns: [/^(rut|run)\b.*\b(estudiante|alumn)/] },
+  { key: 'nombres', label: 'Nombres', required: true, group: 'Alumno', aliases: ['nombres', 'nombre', 'nombres alumno', 'nombre alumno', 'nombres estudiante', 'nombre estudiante'], patterns: [/^nombres? (del )?(la )?(estudiante|alumn)/] },
+  { key: 'apellido1', label: 'Primer apellido', required: true, group: 'Alumno', aliases: ['primer apellido', 'apellido paterno', 'ap paterno', 'paterno', 'apellido 1', 'apellidos', 'apellido'], patterns: [/^primer apellido.*\b(estudiante|alumn)/] },
+  { key: 'apellido2', label: 'Segundo apellido', group: 'Alumno', aliases: ['segundo apellido', 'apellido materno', 'ap materno', 'materno', 'apellido 2'], patterns: [/^segundo apellido.*\b(estudiante|alumn)/] },
+  { key: 'curso', label: 'Curso', required: true, group: 'Alumno', aliases: ['curso', 'nivel', 'curso actual', 'grado'], patterns: [/^curso\b/] },
+  { key: 'fecha', label: 'Fecha de nacimiento', group: 'Alumno', aliases: ['fecha nacimiento', 'fecha de nacimiento', 'f nacimiento', 'nacimiento', 'fec nac'], patterns: [/^fecha de nacimiento.*\b(estudiante|alumn)/] },
   ...[1, 2, 3].flatMap(adultFields),
 ];
 
@@ -205,7 +214,8 @@ export function autoMap(table: Table, fields: FieldDef[]): { headerRow: number; 
     const mapping: Mapping = {};
     const used = new Set<number>();
     for (const f of fields) {
-      const idx = row.findIndex((h, ci) => !used.has(ci) && f.aliases.includes(norm(h)));
+      let idx = row.findIndex((h, ci) => !used.has(ci) && f.aliases.includes(norm(h)));
+      if (idx < 0 && f.patterns) idx = row.findIndex((h, ci) => !used.has(ci) && f.patterns!.some((re) => re.test(norm(h))));
       if (idx >= 0) {
         mapping[f.key] = idx;
         used.add(idx);
@@ -250,6 +260,7 @@ export function parseParentesco(raw: string): Parentesco | null {
   if (/herman/.test(s)) return 'Hermano/a';
   if (/tutor/.test(s)) return 'Tutor/a legal';
   if (/prim|sobrin|familiar|cunad/.test(s)) return 'Otro familiar';
+  if (/^otr[oa]/.test(s)) return 'Otro adulto';
   return null;
 }
 
@@ -274,6 +285,9 @@ function parseFecha(raw: string): string | null {
   if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
   return null;
 }
+
+/** Excel guarda a veces el RUT como número ("123456789.0"). */
+const cleanRut = (r: string) => r.replace(/^(\d+)\.0+$/, '$1');
 
 const fmtRut = (rut: string) => formatRut(Number(normalizeRut(rut).slice(0, -1)));
 
@@ -315,7 +329,12 @@ export interface StudentImport {
 
 export function buildStudentRows(table: Table, headerRow: number, m: Mapping, existing: Student[], updateExisting: boolean): PreviewRow<StudentImport>[] {
   const byRut = new Map(existing.map((s) => [normalizeRut(s.rut), s]));
-  const seen = new Set<string>();
+  // Si un RUT aparece más de una vez (ficha respondida dos veces) se usa la última fila, la más reciente.
+  const lastLine = new Map<string, number>();
+  table.slice(headerRow + 1).forEach((row, i) => {
+    const r = cleanRut(get(row, m, 'rut'));
+    if (r && isValidRut(r)) lastLine.set(normalizeRut(r), headerRow + i + 2);
+  });
   // Si la columna del adulto se llama "Apoderado…" y no hay columna que lo indique, se asume que es apoderado/a.
   const defaultApoderado = (k: number): ApoderadoTipo | '' => {
     if (m[`a${k}_apoderado`] >= 0) return '';
@@ -328,14 +347,15 @@ export function buildStudentRows(table: Table, headerRow: number, m: Mapping, ex
     const warnings: string[] = [];
     const nombres = cap(get(row, m, 'nombres'));
     const [apellido1, apellido2] = splitApellidos(cap(get(row, m, 'apellido1')), cap(get(row, m, 'apellido2')), m.apellido2 !== undefined && m.apellido2 >= 0);
-    const rutRaw = get(row, m, 'rut');
+    const rutRaw = cleanRut(get(row, m, 'rut'));
     const cursoRaw = get(row, m, 'curso');
     const label = [[apellido1, apellido2].filter(Boolean).join(' '), nombres].filter(Boolean).join(', ') || '(sin nombre)';
 
     if (nombres.length < 2) errors.push('Faltan los nombres.');
     if (apellido1.length < 2) errors.push('Falta el primer apellido.');
     if (!rutRaw) errors.push('Falta el RUT.');
-    else if (!isValidRut(rutRaw)) errors.push(`RUT inválido (${rutRaw}).`);
+    else if (!isValidRut(rutRaw))
+      errors.push(/^\d{7,8}$/.test(normalizeRut(rutRaw)) ? `Al RUT le falta el dígito verificador (${rutRaw}).` : `RUT inválido: el dígito verificador no coincide (${rutRaw}).`);
     const courseIndex = parseCurso(cursoRaw);
     if (!cursoRaw) errors.push('Falta el curso.');
     else if (courseIndex === null) errors.push(`Curso no reconocido: "${cursoRaw}".`);
@@ -343,17 +363,14 @@ export function buildStudentRows(table: Table, headerRow: number, m: Mapping, ex
     if (fecha === null) warnings.push(`Fecha de nacimiento no reconocida ("${get(row, m, 'fecha')}"), se omite.`);
 
     const nr = normalizeRut(rutRaw);
-    if (rutRaw && isValidRut(rutRaw)) {
-      if (seen.has(nr)) errors.push('RUT repetido en la planilla.');
-      seen.add(nr);
-    }
+    const newer = rutRaw && isValidRut(rutRaw) && lastLine.get(nr) !== line ? lastLine.get(nr) : undefined;
 
     const adults: AdultDraft[] = [];
     for (let k = 1; k <= MAX_ADULTS; k++) {
-      const nombre = cap(get(row, m, `a${k}_nombre`));
+      const nombre = cap([get(row, m, `a${k}_nombre`), get(row, m, `a${k}_ap1`), get(row, m, `a${k}_ap2`)].filter(Boolean).join(' '));
       const pRaw = get(row, m, `a${k}_parentesco`);
       const aRaw = get(row, m, `a${k}_apoderado`);
-      const rRaw = get(row, m, `a${k}_rut`);
+      const rRaw = cleanRut(get(row, m, `a${k}_rut`));
       const tel = get(row, m, `a${k}_telefono`);
       if (!nombre) {
         if (pRaw || rRaw || tel) warnings.push(`Adulto ${k} sin nombre: se omite.`);
@@ -379,8 +396,8 @@ export function buildStudentRows(table: Table, headerRow: number, m: Mapping, ex
     if (adults.filter((a) => a.apoderado === 'Titular').length > 1) warnings.push('Hay más de un apoderado/a titular.');
 
     const prev = rutRaw && isValidRut(rutRaw) ? byRut.get(nr) : undefined;
-    let status: RowStatus = errors.length ? 'error' : prev ? (updateExisting ? 'actualizar' : 'omitir') : 'nuevo';
-    if (status === 'omitir') warnings.unshift('Ya existe en el sistema: se omite.');
+    let status: RowStatus = errors.length ? 'error' : newer ? 'omitir' : prev ? (updateExisting ? 'actualizar' : 'omitir') : 'nuevo';
+    if (status === 'omitir') warnings.unshift(newer ? `RUT repetido: se usa la respuesta más reciente (fila ${newer}).` : 'Ya existe en el sistema: se omite.');
     const data: StudentImport | undefined =
       status === 'error'
         ? undefined
