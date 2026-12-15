@@ -366,17 +366,6 @@ vacías el alumno se carga igual.
 - Si el RUT ya existe (casilla activada por defecto): se actualizan nombre, curso del año en curso y adultos
   (los que ya estaban, por RUT o nombre, se actualizan; los nuevos se agregan). Si se desactiva, se omiten.
 - Nombres en MAYÚSCULAS o minúsculas se pasan a formato Nombre Propio.
-- **Compatible con la ficha de matrícula del colegio (formulario de respuestas)**: reconoce sus encabezados
-  largos ("RUT del / la estudiante (sin puntos y sin guión)", "Nombres del Apoderado Titular"…), une
-  nombres y apellidos del apoderado, toma al Apoderado Titular como adulto 1 y al Suplente como adulto 2,
-  y lee los RUT guardados como número (incluso en notación científica de Google Sheets).
-- **Año escolar de la matrícula**: año en curso o el próximo. Si el encabezado del curso dice el año
-  ("…en 2027"), se elige solo. Al matricular para el año siguiente, el año anterior de los alumnos que ya
-  existen queda como Promovido/a o Repitente según el curso.
-- **RUT repetido** (ficha respondida dos veces): se usa la respuesta más reciente y las anteriores se omiten.
-- Los mensajes de RUT distinguen si falta el dígito verificador o si no coincide.
-- De la ficha solo se usan los datos mínimos de A.R.K.; el resto de las columnas (salud, domicilio,
-  nacionalidad, etc.) se ignora.
 
 **Personal** (una fila por persona). Obligatorios: nombres y primer apellido. Opcionales: segundo
 apellido, correo, cargo y perfil (Directora, Encargada de Convivencia, Inspector General o Inspector /

@@ -84,8 +84,6 @@ function Importer({ kind }: { kind: Kind }) {
   const [headerRow, setHeaderRow] = useState(0);
   const [mapping, setMapping] = useState<Mapping>({});
   const [updateExisting, setUpdateExisting] = useState(true);
-  const thisYear = new Date().getFullYear();
-  const [year, setYear] = useState(thisYear);
   const [filter, setFilter] = useState<'todas' | 'error' | 'aviso'>('todas');
   const [pasteOpen, setPasteOpen] = useState(false);
   const [paste, setPaste] = useState('');
@@ -100,9 +98,6 @@ function Importer({ kind }: { kind: Kind }) {
       return;
     }
     const auto = autoMap(t, fields);
-    // Si el encabezado del curso menciona el año (ej. "Curso … en 2027"), se usa ese año escolar.
-    const y = Number((t[auto.headerRow]?.[auto.mapping.curso] ?? '').match(/\b(20\d\d)\b/)?.[1]);
-    setYear(y === thisYear + 1 ? y : thisYear);
     setTable(t);
     setSource(name);
     setHeaderRow(auto.headerRow);
@@ -144,7 +139,7 @@ function Importer({ kind }: { kind: Kind }) {
 
   const doImport = () => {
     if (kind === 'alumnos') {
-      const r = importStudents(toImport.map((x) => x.data as StudentImport), year);
+      const r = importStudents(toImport.map((x) => x.data as StudentImport));
       const msg = [
         r.creados && `${r.creados} alumno(s) nuevo(s)`,
         r.actualizados && `${r.actualizados} actualizado(s)`,
@@ -320,18 +315,6 @@ function Importer({ kind }: { kind: Kind }) {
                   </div>
                 </div>
                 {kind === 'alumnos' && (
-                  <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-slate-700">
-                    <span>Año escolar de la matrícula:</span>
-                    <div className="w-52">
-                      <Select value={year} onChange={(e) => setYear(Number(e.target.value))} className="py-1">
-                        <option value={thisYear}>{thisYear} (año en curso)</option>
-                        <option value={thisYear + 1}>{thisYear + 1} (próximo año)</option>
-                      </Select>
-                    </div>
-                    {year > thisYear && <span className="text-xs text-slate-500">Los alumnos que ya existen pasan a {year} y su {thisYear} queda como promovido/a o repitente según el curso.</span>}
-                  </div>
-                )}
-                {kind === 'alumnos' && (
                   <label className="mt-3 flex items-center gap-2 text-sm text-slate-700">
                     <input type="checkbox" checked={updateExisting} onChange={(e) => setUpdateExisting(e.target.checked)} className="h-4 w-4 rounded border-slate-300" />
                     Actualizar alumnos que ya existen (mismo RUT): curso, nombre y adultos vinculados
@@ -459,8 +442,8 @@ function ColumnMapping({ fields, headers, mapping, setMapping, missing }: { fiel
           <div className="flex-1">
             <h3 className="text-sm font-semibold text-slate-900">Revise las columnas</h3>
             <p className="mt-0.5 text-xs text-slate-500">
-              {recognized} columna(s) reconocida(s).{' '}
-              {missing.length ? <span className="font-medium text-red-700">Faltan columnas obligatorias.</span> : 'Todos los datos obligatorios están. Abra para revisar o corregir la asignación.'}
+              Se reconocieron {recognized} de {fields.length} datos.{' '}
+              {missing.length ? <span className="font-medium text-red-700">Faltan columnas obligatorias.</span> : 'Abra para corregir si alguna columna quedó mal asignada.'}
             </p>
           </div>
           <ChevronDown className="mt-1 h-5 w-5 text-slate-400 transition group-open:rotate-180" />

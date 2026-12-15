@@ -79,7 +79,7 @@ interface Store {
   ) => Student;
   addAdult: (adult: Omit<Adult, 'id'>) => Adult;
   /** Carga masiva: crea alumnos nuevos y actualiza los existentes (curso, datos y adultos vinculados). */
-  importStudents: (items: StudentImport[], year: number) => { creados: number; actualizados: number; adultos: number };
+  importStudents: (items: StudentImport[]) => { creados: number; actualizados: number; adultos: number };
   importUsers: (items: StaffImport[]) => number;
   promoteStudent: (studentId: string, mode: 'promote' | 'repeat') => string;
   undoPromotion: (studentId: string) => void;
@@ -318,7 +318,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return a;
   };
 
-  const importStudents: Store['importStudents'] = (items, year) => {
+  const importStudents: Store['importStudents'] = (items) => {
+    const year = new Date().getFullYear();
     const res = { creados: 0, actualizados: 0, adultos: 0 };
     const students = [...db.students];
     const adults = [...db.adults];
@@ -329,14 +330,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (idx >= 0) {
         const s = students[idx];
         const last = s.history[s.history.length - 1];
-        // Matrícula de un año nuevo: el año anterior queda como promovido/a o repitente según el curso.
-        const prevSit = it.courseIndex > last.courseIndex ? ('Promovido/a' as const) : ('Repitente' as const);
         const history =
           last.year === year
             ? [...s.history.slice(0, -1), { ...last, courseIndex: it.courseIndex }]
-            : last.year < year
-              ? [...s.history.slice(0, -1), { ...last, situacion: prevSit }, { year, courseIndex: it.courseIndex, situacion: 'Matriculado/a' as const }]
-              : s.history;
+            : [...s.history, { year, courseIndex: it.courseIndex, situacion: 'Matriculado/a' as const }];
         students[idx] = { ...s, nombres: it.nombres, apellidos, fechaNacimiento: it.fechaNacimiento || s.fechaNacimiento, history, egresado: false };
         sid = s.id;
         res.actualizados++;
