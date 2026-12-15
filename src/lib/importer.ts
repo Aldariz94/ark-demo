@@ -494,7 +494,7 @@ export function studentSample(existing: Student[]): Table {
     [r(23456781), 'Florencia Belén', 'Navarro', 'Soto', '2° Básico A', '12/03/2019', 'Daniela Soto Ruiz', 'Madre', 'Titular', r(15678234), '+56 9 5555 0101', 'Hernán Navarro Paz', 'Padre', 'No', '', '', ...blankAdult],
     [r(22987654), 'Joaquín', 'Silva', 'Morales', '5 basico', '', 'Rosa Morales Vidal', 'Abuela', 'Titular', '', '+56 9 5555 0202', 'Andrea Morales Vidal', 'Tía', 'Suplente', '', '', ...blankAdult],
     [r(21876543), 'Sofía Antonia', 'Castro', 'Leiva', '8° Básico A', '', ...blankAdult, ...blankAdult, ...blankAdult],
-    [r(20765432), 'BENJAMÍN', 'ARAYA', 'TORO', '2do Medio', '03-09-2010', 'Marcela Toro Pinto', 'Madre', 'Sí', '', '', '', 'Padre', '', '', '', ...blankAdult],
+    [r(20765432), 'BENJAMÍN', 'ARAYA', 'TORO', '2do Medio', '03-09-2010', 'Verónica Toro Pinto', 'Madre', 'Sí', '', '', '', 'Padre', '', '', '', ...blankAdult],
     [r(24567890), 'Emilia', 'Fuentes', '', 'Kinder', '', 'Javiera Fuentes Ríos', 'Madrina', 'Titular', '11.111.111-2', '', ...blankAdult, ...blankAdult],
     [r(19654321), 'Vicente', 'Ortiz', 'Pardo', '4° Medio B', '', ...blankAdult, ...blankAdult, ...blankAdult],
     ['12.345.678-0', 'Agustín', 'Reyes', 'Vega', '6° Básico A', '', ...blankAdult, ...blankAdult, ...blankAdult],
